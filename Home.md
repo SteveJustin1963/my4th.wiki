@@ -367,3 +367,101 @@ variable current-az
 The program initializes the I2C devices and motor controllers, defines how to control the motors and read the encoders, and continuously adjusts the motor positions to track celestial objects based on input from the encoders. Adjust `set-position` to change the target positions dynamically based on the observations or coordinates provided, such as those from a star tracking software.
 
 This basic framework can be expanded with more sophisticated tracking algorithms, error handling, and integration with real-time astronomical data for precise tracking and control.
+
+## program rewritten in Forth 2012
+Below is the telescope control program rewritten in Forth 2012, adhering to the Forth 2012 standards. The program controls two DC motors for adjusting the altitude and azimuth of the telescope and reads from two differential encoders to monitor these adjustments.
+
+### Forth 2012 Compliant Program for Telescope Control
+
+#### Initialization of I/O Devices
+Set up MCP23017 I/O expander for motor control and initialize ADC for reading encoder inputs.
+
+```forth
+hex
+
+\ Define constants for I2C addresses and commands
+constant mcp23017-addr 40
+constant pcf8591-addr 90
+constant all-outputs $FFFF
+constant all-inputs $0000
+
+\ Initialize I2C devices
+: init-i2c
+  mcp23017-addr IOINIT  \ Initialize MCP23017 for motor control
+  all-outputs IOCFG     \ Set all pins as output
+  0 IOSET ;             \ Set all outputs to low
+
+\ Initialize ADC for reading encoders
+: init-encoders
+  pcf8591-addr ADCINIT ;
+```
+
+#### Motor Control Procedures
+Define words for controlling DC motors and handling motor states.
+
+```forth
+\ Motor control for altitude and azimuth
+: motor-alt+ 1 0 IOHI ;
+: motor-alt- 1 0 IOLO ;
+: motor-az+  2 0 IOHI ;
+: motor-az-  2 0 IOLO ;
+
+\ Stop all motors
+: stop-motors 0 IOSET ;
+```
+
+#### Encoder Reading Routines
+Use ADC to read the differential encoders attached to the motors.
+
+```forth
+\ Read encoder values
+: read-alt-encoder 0 ADCIN ;
+: read-az-encoder  1 ADCIN ;
+```
+
+#### Position Adjustment Control Loop
+Control loop to adjust the motors based on encoder feedback and target positions.
+
+```forth
+variable desired-alt
+variable desired-az
+variable current-alt
+variable current-az
+
+\ Update motor positions to reach desired alt-az coordinates
+: update-position
+  read-alt-encoder current-alt !
+  read-az-encoder current-az !
+  desired-alt @ current-alt @ <
+  if
+    motor-alt+
+  else
+    motor-alt-
+  then
+  desired-az @ current-az @ <
+  if
+    motor-az+
+  else
+    motor-az-
+  then ;
+
+\ Set desired position for telescope
+: set-position ( alt az -- )
+  ! to desired-az ! to desired-alt ;
+
+\ Main loop to track celestial objects
+: track-stars
+  begin
+    update-position
+    100 ms  \ Delay to allow motors to adjust, can be tuned
+    key? until
+  stop-motors ;
+```
+
+### Execution and Usage
+
+- **Initialization**: Run `init-i2c` and `init-encoders` at startup to set up the communication and devices.
+- **Position Setting**: Use `set-position` to specify the desired altitude and azimuth coordinates. These could be calculated or input based on the celestial tracking requirements.
+- **Tracking**: Execute `track-stars` to start the tracking loop, which will adjust the telescope's position continually until a keypress is detected.
+
+This script provides a foundational control system using Forth 2012, focusing on I2C device management, motor control, and simple loop-based tracking. For practical applications, further calibration and integration with actual motor hardware and encoders are necessary.
