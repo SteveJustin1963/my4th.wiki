@@ -255,3 +255,115 @@ READ_RESULT_FROM_CLA;
 
 ### Conclusion:
 Integrating a Carry-Lookahead Adder into the MyNOR architecture involves designing the appropriate external circuitry to handle fast addition and modifying the microcode to interact with this hardware efficiently. This setup drastically improves the addition operation’s speed, significantly benefiting overall processor performance, especially in operations requiring extensive arithmetic calculations.
+
+
+## program to control a telescopw with my4th, using 2 dc motor and 2 differential encoders reading back alt and az
+
+To create a control program for a telescope using My4TH SBC (Single Board Computer) with Forth, we will need to manage two DC motors for altitude (alt) and azimuth (az) adjustments and read from two differential encoders attached to these motors. The purpose is to accurately position the telescope by controlling these motors based on encoder feedback.
+
+### Hardware Setup
+
+1. **DC Motors**: These are used for moving the telescope in altitude and azimuth directions.
+2. **Differential Encoders**: These provide precise feedback on the motor positions for altitude and azimuth.
+3. **Motor Driver**: Typically an H-Bridge or similar module to control the direction and speed of the motors.
+4. **I/O Expander**: This can be used to increase the number of GPIOs available, for example using MCP23017 for additional controls and feedback mechanisms.
+
+### Program Structure
+The program will include:
+- Initialization of I/O devices.
+- Motor control procedures.
+- Encoder reading routines.
+- Control loop to adjust motor positions based on encoder feedback.
+
+### Forth Implementation
+
+#### Step 1: Initialization
+Initialize the I2C devices and set the necessary pins for motor control and encoder reading.
+
+```forth
+: init-i2c
+  hex
+  40 IOINIT ( Initialize MCP23017 for motor control )
+  FFFF IOCFG ( Configure all pins as output )
+  0 IOSET ;  ( Set all outputs to low )
+
+: init-encoders
+  " Initialize differential encoder inputs"
+  90 ADCINIT ( Assuming PCF8591 ADC/DAC for encoder reading )
+;
+```
+
+#### Step 2: Motor Control Definitions
+Define Forth words for controlling the motors.
+
+```forth
+: motor-alt+ " Increment altitude motor"
+  1 0 IOHI ;
+
+: motor-alt- " Decrement altitude motor"
+  1 0 IOLO ;
+
+: motor-az+ " Increment azimuth motor"
+  2 0 IOHI ;
+
+: motor-az- " Decrement azimuth motor"
+  2 0 IOLO ;
+
+: stop-motors " Stop all motors"
+  0 IOSET ;
+```
+
+#### Step 3: Encoder Reading
+Read values from the encoders to determine the current position of the telescope.
+
+```forth
+: read-alt-encoder
+  0 ADCIN ( Read altitude encoder value )
+;
+
+: read-az-encoder
+  1 ADCIN ( Read azimuth encoder value )
+;
+```
+
+#### Step 4: Control Loop
+Create a simple control loop that adjusts the telescope position based on desired and actual encoder values.
+
+```forth
+variable desired-alt
+variable desired-az
+variable current-alt
+variable current-az
+
+: update-position
+  read-alt-encoder to current-alt
+  read-az-encoder to current-az
+  desired-alt @ current-alt @ <
+  if
+    motor-alt+ 
+  else
+    motor-alt-
+  then
+  desired-az @ current-az @ <
+  if
+    motor-az+ 
+  else
+    motor-az-
+  then
+;
+
+: set-position ( alt az -- )
+  to desired-az to desired-alt ;
+
+: track-stars " Main tracking loop"
+  begin
+    update-position 
+    100 ms " Adjust time delay based on system performance"
+  key? until
+  stop-motors ;
+```
+
+### Putting It All Together
+The program initializes the I2C devices and motor controllers, defines how to control the motors and read the encoders, and continuously adjusts the motor positions to track celestial objects based on input from the encoders. Adjust `set-position` to change the target positions dynamically based on the observations or coordinates provided, such as those from a star tracking software.
+
+This basic framework can be expanded with more sophisticated tracking algorithms, error handling, and integration with real-time astronomical data for precise tracking and control.
