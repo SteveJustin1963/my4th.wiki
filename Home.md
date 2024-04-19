@@ -1,4 +1,4 @@
-## ask gpt to improve the code
+## ask chatgpt4 to improve the code
  
 The_MyNOR_ADD_Instruction.pdf
  
