@@ -193,6 +193,9 @@ A typical 4-bit CLA includes the following parts:
 3. **Sum Calculation:**
    - \( S[i] = p[i] \oplus c[i] \)
 
+![image](https://github.com/SteveJustin1963/my4th/assets/58069246/c1cbbb0a-84f1-478c-93ac-eea0e7e5e34d)
+
+
 The logic for the carry lookahead part is where the optimization primarily occurs, allowing for much faster computation of the carry bits, hence the sum.
 
 #### Diagram:
